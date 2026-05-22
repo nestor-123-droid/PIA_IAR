@@ -1,0 +1,1131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BioLab Reports Hub</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        slate: {
+                            850: '#1a2332',
+                            950: '#0c1220'
+                        },
+                        bio: {
+                            50: '#eef6ff',
+                            100: '#d9ecff',
+                            200: '#bcdbff',
+                            300: '#8ec5ff',
+                            400: '#59a5ff',
+                            500: '#3b82fc',
+                            600: '#1d63ed',
+                            700: '#1a4fd4',
+                            800: '#1c40a8',
+                            900: '#1c3a82',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .mono { font-family: 'JetBrains Mono', monospace; }
+        
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #0c1220; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+        .sidebar-item {
+            transition: all 0.2s ease;
+            border-left: 3px solid transparent;
+        }
+        .sidebar-item:hover {
+            background: rgba(59, 130, 246, 0.1);
+            border-left-color: rgba(59, 130, 246, 0.5);
+        }
+        .sidebar-item.active {
+            background: rgba(59, 130, 246, 0.15);
+            border-left-color: #3b82fc;
+            color: #93c5fd;
+        }
+
+        .tab-btn {
+            transition: all 0.2s ease;
+            border-bottom: 2px solid transparent;
+        }
+        .tab-btn:hover {
+            color: #93c5fd;
+        }
+        .tab-btn.active {
+            color: #3b82fc;
+            border-bottom-color: #3b82fc;
+        }
+
+        .report-section { display: none; }
+        .report-section.active { display: block; }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        .data-table th {
+            background: #1e293b;
+            color: #93c5fd;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            letter-spacing: 0.05em;
+        }
+        .data-table td {
+            border-bottom: 1px solid #1e293b;
+        }
+        .data-table tr:hover td {
+            background: rgba(59, 130, 246, 0.05);
+        }
+
+        .fade-in {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(59, 130, 246, 0.15);
+        }
+
+        @media (max-width: 768px) {
+            .sidebar-overlay {
+                position: fixed;
+                inset: 0;
+                background: rgba(0,0,0,0.5);
+                z-index: 40;
+                display: none;
+            }
+            .sidebar-overlay.active { display: block; }
+        }
+
+        .image-placeholder {
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+            border: 2px dashed #334155;
+        }
+
+        .participation-row:nth-child(even) {
+            background: rgba(59, 130, 246, 0.05);
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-200 min-h-screen">
+
+    <!-- Mobile Header -->
+    <div class="md:hidden fixed top-0 left-0 right-0 z-50 bg-slate-900/95 backdrop-blur border-b border-slate-800 px-4 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+            <button id="menuToggle" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 transition-colors">
+                <i data-lucide="menu" class="w-5 h-5"></i>
+            </button>
+            <div class="flex items-center gap-2">
+                <i data-lucide="microscope" class="w-5 h-5 text-bio-500"></i>
+                <span class="font-semibold text-sm">BioLab Reports</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mobile Overlay -->
+    <div id="sidebarOverlay" class="sidebar-overlay md:hidden"></div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="fixed top-0 left-0 h-full w-72 bg-slate-900 border-r border-slate-800 z-50 transform -translate-x-full md:translate-x-0 transition-transform duration-300 overflow-y-auto">
+        <div class="p-6 border-b border-slate-800">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-bio-600/20 rounded-xl flex items-center justify-center">
+                    <i data-lucide="microscope" class="w-5 h-5 text-bio-400"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-white text-lg">BioLab</h1>
+                    <p class="text-xs text-slate-400">Biology in Healthcare</p>
+                </div>
+            </div>
+        </div>
+        <div class="p-4">
+            <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3 px-3">Lab Reports</p>
+            <nav class="space-y-1" id="reportNav">
+                <button onclick="switchReport(0)" class="sidebar-item active w-full text-left px-4 py-3 rounded-lg text-sm flex items-center gap-3">
+                    <div class="w-8 h-8 rounded-lg bg-bio-600/20 flex items-center justify-center text-bio-400 font-bold text-xs">P1</div>
+                    <div>
+                        <div class="font-medium text-white">Structure & Use of</div>
+                        <div class="text-xs text-slate-400">the Compound Microscope</div>
+                    </div>
+                </button>
+                <button onclick="switchReport(1)" class="sidebar-item w-full text-left px-4 py-3 rounded-lg text-sm flex items-center gap-3">
+                    <div class="w-8 h-8 rounded-lg bg-emerald-600/20 flex items-center justify-center text-emerald-400 font-bold text-xs">P2</div>
+                    <div>
+                        <div class="font-medium text-white">Effect of Exercise</div>
+                        <div class="text-xs text-slate-400">on Breathing</div>
+                    </div>
+                </button>
+                <button onclick="switchReport(2)" class="sidebar-item w-full text-left px-4 py-3 rounded-lg text-sm flex items-center gap-3">
+                    <div class="w-8 h-8 rounded-lg bg-amber-600/20 flex items-center justify-center text-amber-400 font-bold text-xs">P3</div>
+                    <div>
+                        <div class="font-medium text-white">Tendons</div>
+                        <div class="text-xs text-slate-400">and Ligaments</div>
+                    </div>
+                </button>
+                <button onclick="switchReport(3)" class="sidebar-item w-full text-left px-4 py-3 rounded-lg text-sm flex items-center gap-3">
+                    <div class="w-8 h-8 rounded-lg bg-rose-600/20 flex items-center justify-center text-rose-400 font-bold text-xs">P4</div>
+                    <div>
+                        <div class="font-medium text-white">Composition of Organs</div>
+                        <div class="text-xs text-slate-400">on a Larger Scale</div>
+                    </div>
+                </button>
+            </nav>
+        </div>
+        <div class="p-4 mt-4">
+            <div class="bg-slate-800/50 rounded-xl p-4 border border-slate-700/50">
+                <div class="flex items-center gap-2 mb-2">
+                    <i data-lucide="school" class="w-4 h-4 text-bio-400"></i>
+                    <span class="text-xs font-semibold text-slate-300">UANL - CIDEIB</span>
+                </div>
+                <p class="text-xs text-slate-500 leading-relaxed">Biology in Healthcare · Group 206 · Prof. Cruz Vargas Alejandro Enrique</p>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="md:ml-72 min-h-screen pt-16 md:pt-0">
+
+        <!-- REPORT 1 -->
+        <div id="report-0" class="report-section active">
+            <div class="p-4 md:p-8 max-w-5xl mx-auto">
+                <!-- Header -->
+                <div class="mb-8 fade-in">
+                    <div class="flex items-center gap-2 mb-4">
+                        <span class="px-3 py-1 bg-bio-600/20 text-bio-400 rounded-full text-xs font-semibold mono">Practice 1</span>
+                        <span class="px-3 py-1 bg-slate-800 text-slate-400 rounded-full text-xs font-semibold mono">Stage 1</span>
+                    </div>
+                    <h2 class="text-2xl md:text-3xl font-bold text-white mb-2">Structure and Use of the Compound Microscope</h2>
+                    <p class="text-slate-400 text-sm">Friday, January 30, 2026</p>
+                </div>
+
+                <!-- Tabs -->
+                <div class="flex flex-wrap gap-1 border-b border-slate-800 mb-6">
+                    <button onclick="switchTab(0, this)" class="tab-btn active px-4 py-2 text-sm font-medium">Metadata & Team</button>
+                    <button onclick="switchTab(1, this)" class="tab-btn px-4 py-2 text-sm font-medium text-slate-400">Objective & Introduction</button>
+                    <button onclick="switchTab(2, this)" class="tab-btn px-4 py-2 text-sm font-medium text-slate-400">Materials & Procedure</button>
+                    <button onclick="switchTab(3, this)" class="tab-btn px-4 py-2 text-sm font-medium text-slate-400">Results</button>
+                    <button onclick="switchTab(4, this)" class="tab-btn px-4 py-2 text-sm font-medium text-slate-400">Conclusion & Bibliography</button>
+                </div>
+
+                <!-- Tab 0: Metadata -->
+                <div class="tab-content active fade-in" data-report="0" data-tab="0">
+                    <div class="grid md:grid-cols-2 gap-6">
+                        <div class="bg-slate-900 rounded-xl p-6 border border-slate-800">
+                            <h3 class="text-lg font-semibold text-white mb-4 flex items-center gap-2"><i data-lucide="building-2" class="w-5 h-5 text-bio-400"></i> Institution</h3>
+                            <p class="text-slate-300 leading-relaxed">Universidad Autónoma de Nuevo León<br>Centro de Investigación y Desarrollo de Educación Bilingüe</p>
+                        </div>
+                        <div class="bg-slate-900 rounded-xl p-6 border border-slate-800">
+                            <h3 class="text-lg font-semibold text-white mb-4 flex items-center gap-2"><i data-lucide="book-open" class="w-5 h-5 text-bio-400"></i> Course</h3>
+                            <p class="text-slate-300 leading-relaxed">Biology in Healthcare · Stage 1 · Practice 1</p>
+                            <p class="text-slate-400 text-sm mt-1">Teacher: Cruz Vargas Alejandro Enrique</p>
+                            <p class="text-slate-400 text-sm">Group: 206</p>
+                        </div>
+                    </div>
+                    <div class="mt-6 bg-slate-900 rounded-xl p-6 border border-slate-800">
+                        <h3 class="text-lg font-semibold text-white mb-4 flex items-center gap-2"><i data-lucide="users" class="w-5 h-5 text-bio-400"></i> Team Members</h3>
+                        <div class="overflow-x-auto">
+                            <table class="data-table w-full text-sm">
+                                <thead><tr><th class="px-4 py-3 text-left rounded-tl-lg">Student Name</th><th class="px-4 py-3 text-left rounded-tr-lg">Student ID</th></tr></thead>
+                                <tbody>
+                                    <tr><td class="px-4 py-3 text-slate-300">García García Gerardo Damian</td><td class="px-4 py-3 mono text-slate-400">2278797</td></tr>
+                                    <tr><td class="px-4 py-3 text-slate-300">García Gúzman Yareli Sarahi</td><td class="px-4 py-3 mono text-slate-400">2279426</td></tr>
+                                    <tr><td class="px-4 py-3 text-slate-300">Martínez Saldaña Nestor Saldaña</td><td class="px-4 py-3 mono text-slate-400">2278977</td></tr>
+                                    <tr><td class="px-4 py-3 text-slate-300">Perales García Ximena</td><td class="px-4 py-3 mono text-slate-400">2279417</td></tr>
+                                    <tr><td class="px-4 py-3 text-slate-300">Saldivar Aguirre Sebastián</td><td class="px-4 py-3 mono text-slate-400">2278952</td></tr>
+                                    <tr><td class="px-4 py-3 text-slate-300">Valladares Zapata Ossmar</td><td class="px-4 py-3 mono text-slate-400">2278898</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab 1: Objective & Introduction -->
+                <div class="tab-content fade-in" data-report="0" data-tab="1">
+                    <div class="bg-slate-900 rounded-xl p-6 border border-slate-800 mb-6">
+                        <h3 class="text-lg font-semibold text-white mb-4 flex items-center gap-2"><i data-lucide="target" class="w-5 h-5 text-bio-400"></i> Objective</h3>
+                        <p class="text-slate-300 leading-relaxed mb-4">The objective of this laboratory practice was to become familiar with the use of the optical microscope, understanding its basic functioning, main parts, and correct handling. Through direct observation, the aim was to learn how to properly focus a sample using different objectives, from low to high magnification, in order to obtain clear and precise images.</p>
+                        <p class="text-slate-300 leading-relaxed mb-4">Another important objective of this practice was to develop the ability to prepare and observe temporary slides, applying appropriate techniques to place the sample correctly on the slide and avoid common errors such as air bubbles or poor illumination. This allowed us to improve our observation skills and better identify the structures present in each sample.</p>
+                        <p class="text-slate-300 leading-relaxed mb-4">Additionally, this laboratory session aimed to compare how the image changes when different objectives are used, recognizing the relationship between magnification, resolution, and level of detail. By doing so, we were able to understand why certain objectives are more suitable for general observation, while others are better for analyzing finer details.</p>
+                        <p class="text-slate-300 leading-relaxed">Finally, the objective of this practice was to reinforce laboratory responsibility by learning the correct care and handling of the microscope, including cleaning procedures, proper storage, and safe use, ensuring that the equipment remains in good condition for future laboratory sessions.</p>
+                    </div>
+                    <div class="bg-slate-900 rounded-xl p-6 border border-slate-800">
+                        <h3 class="text-lg font-semibold text-white mb-4 flex items-center gap-2"><i data-lucide="book-open" class="w-5 h-5 text-bio-400"></i> Introduction</h3>
+                        <p class="text-slate-300 leading-relaxed mb-4">At this stage in the laboratory, we learned how the microscope works and how it allows us to admire the things that the eye cannot see. A microscope is a piece of scientific equipment that lets us see very small things. The microscope uses lenses, similar to those in glasses or a magnifying glass, to make things look bigger. This is called magnification, it allows for the detailed observation and study of their structure, such as cells, microorganisms, and crystal formations, revealing a level of detail that would otherwise be invisible.</p>
+                        <p class="text-slate-300 leading-relaxed mb-4">Another important aspect of using a microscope is learning how to focus it. To focus on a microscope, you need to start with the lowest power objective, secure the slide, and use the coarse adjustment knob to bring the stage up near the lens while looking from the side. Then, look through the eyepiece and turn the knob to move the stage away from the lens until the specimen comes into focus. Finally, use the fine adjustment knob for sharp, detailed viewing, and increase power, switching only to the fine knob for higher objectives.</p>
+                        <p class="text-slate-300 leading-relaxed mb-4">After learning how to use the microscope, we also need to check how to care for a microscope. to properly care for a microscope, carry it with two hands (one on the arm, one under the base) and store it covered in a cool, dry place to prevent dust and fungus. Always clean lenses using only lens paper and cleaner, removing oil immersion residue immediately. Clean the stage after use and never force mechanical parts.</p>
+                        <p class="text-slate-300 leading-relaxed mb-4">There are two different important types of microscopes: the compound and the electron microscope. We use compound microscopes to see blood smears, tissues, and biopsy samples to detect diseases like cancer, also to study cellular structures, can magnify objects from four times up to four hundred times. The electron microscope can reach magnifications of up to one million times, and they are so much better to analyze viruses or the most impact one, structures at the atomic level.</p>
+                        <p class="text-slate-300 leading-relaxed">The electron microscope has 3 types of microscopes</p>
+                        <ul class="list-disc list-inside mt-2 text-slate-300 space-y-2 ml-4">
+                            <li><strong class="text-bio-300">Scanning Electron Microscope (SEM):</strong> Scans the surface of a specimen, providing 3D-like images of surface topography.</li>
+                            <li><strong class="text-bio-300">Transmission Electron Microscope (TEM):</strong> Transmits electrons through an ultra-thin specimen, creating 2D, high-resolution internal structure images.</li>
+                            <li><strong class="text-bio-300">Scanning Transmission Electron Microscope (STEM):</strong> Combines TEM and SEM, scanning a focused beam through a thin sample.</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Tab 2: Materials & Procedure -->
+                <div class="tab-content fade-in" data-report="0" data-tab="2">
+                    <div class="bg-slate-900 rounded-xl p-6 border border-slate-800 mb-6">
+                        <h3 class="text-lg font-semibold text-white mb-4 flex items-center gap-2"><i data-lucide="flask-conical" class="w-5 h-5 text-bio-400"></i> Materials</h3>
+                        <p class="text-slate-300 mb-4">For this practice we use some materials like</p>
+                        <div class="space-y-4">
+                            <div class="bg-slate-800/50 rounded-lg p-4 card-hover">
+                                <h4 class="font-semibold text-bio-300 mb-1">Compound Microscope</h4>
+                                <p class="text-slate-400 text-sm leading-relaxed">It was used to observe and magnify the onion epidermis cell and the protozoan culture allowing us to identify and see their structures more clearly.</p>
+                            </div>
+                            <div class="bg-slate-800/50 rounded-lg p-4 card-hover">
+                                <h4 class="font-semibold text-bio-300 mb-1">Petri Dish</h4>
+                                <p class="text-slate-400 text-sm leading-relaxed">We used to contain, store and handle the sample during the practice, helping us to avoid contamination.</p>
+                            </div>
+                            <div class="bg-slate-800/50 rounded-lg p-4 card-hover">
+                                <h4 class="font-semibold text-bio-300 mb-1">Onion Epidermis</h4>
+                                <p class="text-slate-400 text-sm leading-relaxed">It was used as a sample to observe cells; thanks to its thin and transparent layer we could appreciate the structure of the cells.</p>
+                            </div>
+                            <div class="bg-slate-800/50 rounded-lg p-4 card-hover">
+                                <h4 class="font-semibold text-bio-300 mb-1">Protozoan Culture</h4>
+                                <p class="text-slate-400 text-sm leading-relaxed">It was used to observe living microorganisms, allowing us to study and observe them.</p>
+                            </div>
+                            <div class="bg-slate-800/50 rounded-lg p-4 card-hover">
+                                <h4 class="font-semibold text-bio-300 mb-1">Methylene Blue Stain</h4>
+                                <p class="text-slate-400 text-sm leading-relaxed">It was used to stain the cells making the cell structures easier to see under the microscope.</p>
+                            </div>
+                            <div class="bg-slate-800/50 rounded-lg p-4 card-hover">
+                                <h4 class="font-semibold text-bio-300 mb-1">Smooth Slide</h4>
+                                <p class="text-slate-400 text-sm leading-relaxed">It was used to place the onion epidermis for observation, providing a stable surface under the microscope.</p>
+                            </div>
+                            <div class="bg-slate-800/50 rounded-lg p-4 card-hover">
+                                <h4 class="font-semibold text-bio-300 mb-1">Coverslip</h4>
+                                <p class="text-slate-400 text-sm leading-relaxed">We used it to cover and protect the sample improving image clarity.</p>
+                            </div>
+                            <div class="bg-slate-800/50 rounded-lg p-4 card-hover">
+                                <h4 class="font-semibold text-bio-300 mb-1">Grooved Slide</h4>
+                                <p class="text-slate-400 text-sm leading-relaxed">It was used to hold protozoan culture and observe living protozoans, allowing them to move freely.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-slate-900 rounded-xl p-6 border border-slate-800">
+                        <h3 class="text-lg font-semibold text-white mb-4 flex items-center gap-2"><i data-lucide="list-ordered" class="w-5 h-5 text-bio-400"></i> Procedure</h3>
+                        <h4 class="font-semibold text-white mb-3 text-base">Preparation of Fresh Slides</h4>
+                        <div class="bg-slate-800/50 rounded-lg p-4 mb-4">
+                            <h5 class="font-semibold text-bio-300 mb-3">🧅 Onion Epidermis</h5>
+                            <ol class="list-decimal list-inside space-y-3 text-slate-300 text-sm leading-relaxed ml-2">
+                                <li>The teacher explained how the microscope works and what its functions are. Also, we saw how to take care of the microscope and the teacher talked about the things we shouldn't do when seeing the sample.</li>
+                                <li>We started identifying the parts of the microscope like the lens, arm, diaphragm, illuminator, stage, tube, etc. Also, we learned how to use each one to not damage the microscope or the sample.</li>
+                                <li>In this step we started to work, here we put a little piece of the onion epidermis in the slide, after that we put a drop of methylene blue with a dropper just above of the onion epidermis, then we just put the coverslip above the substances and see the onion epidermis from the microscope with a zoom of x4, x10, and x40 just to not damage the substance.</li>
+                            </ol>
+                        </div>
+                        <div class="bg-slate-800/50 rounded-lg p-4">
+                            <h5 class="font-semibold text-bio-300 mb-3">🔬 Cultivation of Protozoa</h5>
+                            <ol class="list-decimal list-inside space-y-3 text-slate-300 text-sm leading-relaxed ml-2">
+                                <li>First, we saw the protozoans without microscope, to see what we are dealing with. We actually didn't see almost nothing, or anything, it was like water, but in the microscope was totally different</li>
+                                <li>Then, we put the Protozoans in the Microscope, we see where the light passes better, and now, we saw them in 4x. (X means 4 times bigger the object actually is). And we still didn't see anything amazing, due to that was in 4x.</li>
+                                <li>After the last step, we round the objective lens, to put it in 10x, and now, we saw more closer, and now, we saw a bigger change, in my opinion was a straight line, but also others could interpret that in another way. Also, we put the light were we feel better, better to see, because in some cases, look closer could make that we don't se correctly the object is being examined</li>
+                                <li>Then, we can't put the microscope into 40x because the teacher told us that we can't put the microscope on 40x, so we can't see the protozoans in 40x. So, this was the last step of realizing the experiment.</li>
+                                <li>Finally, we clean up all the zone where we were working, also we clean the base where the protozoans where at, with water and soap, so the base can be really clean for more people to use it.</li>
+                            </ol>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab 3: Results -->
+                <div class="tab-content fade-in" data-report="0" data-tab="3">
+                    <div class="bg-slate-900 rounded-xl p-6 border border-slate-800">
+                        <h3 class="text-lg font-semibold text-white mb-6 flex items-center gap-2"><i data-lucide="image" class="w-5 h-5 text-bio-400"></i> Results</h3>
+                        <div class="grid md:grid-cols-3 gap-6">
+                            <div class="image-placeholder rounded-xl p-6 flex flex-col items-center justify-center min-h-[220px]">
+                                <i data-lucide="microscope" class="w-12 h-12 text-bio-400 mb-3"></i>
+                                <span class="mono text-xs text-slate-500 mb-3">Image 1 — Protozoan Culture</span>
+                                <div class="bg-slate-900/80 rounded-lg p-4 text-sm text-slate-300 leading-relaxed">
+                                    <p>In this image, a protozoan culture placed on a concave slide is observed; the observation was made at ten times magnification (10x), we can see an elongated and translucent structure within the center, no color stain was used in this preparation so it appears natural, this view corresponds to locating organisms present in the culture before increasing the magnification.</p>
+                                </div>
+                            </div>
+                            <div class="image-placeholder rounded-xl p-6 flex flex-col items-center justify-center min-h-[220px]">
+                                <i data-lucide="search" class="w-12 h-12 text-bio-400 mb-3"></i>
+                                <span class="mono text-xs text-slate-500 mb-3">Image 2 — Onion Epidermis (10x)</span>
+                                <div class="bg-slate-900/80 rounded-lg p-4 text-sm text-slate-300 leading-relaxed">
+                                    <p>In this images a piece of onion epidermis placed on the slide is observed, the preparation was treated with one drop of methylene blue as a stain, which allows the cells to highlight their structures, with an elongated shape in arranged rows, the stain helped increase the contrast to make observation easier, in these images we used ten times magnification (10x).</p>
+                                </div>
+                            </div>
+                            <div class="image-placeholder rounded-xl p-6 flex flex-col items-center justify-center min-h-[220px]">
+                                <i data-lucide="zoom-in" class="w-12 h-12 text-bio-400 mb-3"></i>
+                                <span class="mono text-xs text-slate-500 mb-3">Image 3 — Onion Epidermis (40x)</span>
+                                <div class="bg-slate-900/80 rounded-lg p-4 text-sm text-slate-300 leading-relaxed">
+                                    <p>Viewed at forty times magnification (40x), the diaphragm was not modified in any of the observations.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab 4: Conclusion & Bibliography -->
+                <div class="tab-content fade-in" data-report="0" data-tab="4">
+                    <div class="bg-slate-900 rounded-xl p-6 border border-slate-800 mb-6">
+                        <h3 class="text-lg font-semibold text-white mb-4 flex items-center gap-2"><i data-lucide="check-circle" class="w-5 h-5 text-bio-400"></i> Conclusion</h3>
+                        <p class="text-slate-300 leading-relaxed mb-4">To conclude this stage of the laboratory, we learned many simple but very important things about microscopes, such as how to use them, how to focus them, and how to care for them. We also learned that this seemingly unremarkable device helps us see things that the human eye cannot see, which is metaphorically interesting. At first glance, it is a common object, but when looking through the lens, surprising details are revealed that we would never imagine finding in the objects analyzed. This is not only very interesting, but also essential for scientists and their research, as it allows for better observation of objects and thus a better understanding of them.</p>
+                        <p class="text-slate-300 leading-relaxed mb-4">Another aspect that was not so easy to understand is how microscopes work, as there are several types. We saw one in person and researched, analyzed, and understood the functionality of another. The one we saw in person was a compound microscope, which magnifies objects from forty to four hundred times. With this, you can see the cell walls of objects, some microorganisms, and even biological samples such as hair fibers.</p>
+                        <p class="text-slate-300 leading-relaxed mb-4">The other microscope we did not see, but researched, was the electron microscope. This microscope has much higher magnifications than the one mentioned above, with images up to a million times larger. This allows us to see things as small as viruses, some organelles, and atomic structures, thanks to electrons that bounce off and direct light to recreate images of what is seen. This type of microscope is not commonly used in school laboratories, as it requires highly trained personnel and is mainly used in advanced scientific research. This microscope is much more fundamental for scientists, as it allows them to see how viruses work and even see how organelles or atomic structures function.</p>
+                        <p class="text-slate-300 leading-relaxed">Finally, we understood that the choice of microscope depends on the object to be observed. A compound microscope is used to see small things that the human eye cannot see, such as a cell wall, which is small but not as small as a cell organelle or a virus. For such extreme cases, it is better to use an electron microscope, as with things like these, a compound microscope will not be able to see anything that can really help.</p>
+                    </div>
+                    <div class="bg-slate-900 rounded-xl p-6 border border-slate-800 mb-6">
+                        <h3 class="text-lg font-semibold text-white mb-4 flex items-center gap-2"><i data-lucide="book-marked" class="w-5 h-5 text-bio-400"></i> Bibliography</h3>
+                        <div class="space-y-3 text-sm text-slate-400 leading-relaxed">
+                            <p>2.3: Focusing the microscope. (2019, junio 30). Biology LibreTexts; Libretexts. https://bio.libretexts.org/Bookshelves/Introductory_and_General_Biology/Unfolding_the_Mystery_of_Life_-_Biology_Lab_Manual_for_Non-Science_Majors_(Genovesi_Blinderman_and_Natale)/02%3A_Microscopy/2.03%3A_Focusing_the_Microscope</p>
+                            <p>Electron microscopes. (s/f). Ox.ac.uk. Recuperado el 31 de enero de 2026, de https://learningzone.oumnh.ox.ac.uk/electron-microscopes</p>
+                            <p>Electron microscopy. (s/f). Thermofisher.com. Recuperado el 31 de enero de 2026, de https://www.thermofisher.com/mx/es/home/electron-microscopy.html</p>
+                            <p>Functions of microscope. (2022, agosto 12). BYJUS; BYJU'S. https://byjus.com/biology/functions-of-microscope/</p>
+                            <p>Key microscope functions: Parts, uses & student guide. (2025, febrero 8). VEDANTU. https://www.vedantu.com/biology/functions-of-microscope</p>
+                            <p>Microscopes. (s/f). Nationalgeographic.org. Recuperado el 31 de enero de 2026, de https://education.nationalgeographic.org/resource/microscopes/</p>
+                            <p>No title. (s/f). Study.com. Recuperado el 31 de enero de 2026, de https://study.com/academy/lesson/introduction-to-the-compound-microscope-parts-uses.html</p>
+                            <p>Virtual Microbiology. (s/f). Proper care of the microscope. Wisc.edu. Recuperado el 31 de enero de 2026, de https://instr.bact.wisc.edu/book/displayarticle/85</p>
+                            <p>What is a microscope? (s/f). Ox.ac.uk. Recuperado el 31 de enero de 2026, de https://learningzone.oumnh.ox.ac.uk/what-is-a-microscope</p>
+                        </div>
+                    </div>
+                    <div class="bg-slate-900 rounded-xl p-6 border border-slate-800">
+                        <h3 class="text-lg font-semibold text-white mb-4 flex items-center gap-2"><i data-lucide="clipboard-list" class="w-5 h-5 text-bio-400"></i> Participation</h3>
+                        <div class="overflow-x-auto">
+                            <table class="data-table w-full text-sm">
+                                <thead><tr><th class="px-4 py-3 text-left rounded-tl-lg">Section</th><th class="px-4 py-3 text-left rounded-tr-lg">Author</th></tr></thead>
+                                <tbody>
+                                    <tr class="participation-row"><td class="px-4 py-3 text-slate-300">Introduction and Conclusion</td><td class="px-4 py-3 text-bio-300 font-medium">Gerardo Damián García García</td></tr>
+                                    <tr class="participation-row"><td class="px-4 py-3 text-slate-300">Materials</td><td class="px-4 py-3 text-bio-300 font-medium">Yareli Sarahi García Gúzman</td></tr>
+                                    <tr class="participation-row"><td class="px-4 py-3 text-slate-300">Procedure</td><td class="px-4 py-3 text-bio-300 font-medium">Nestor Saldaña Martínez Saldaña</td></tr>
+                                    <tr class="participation-row"><td class="px-4 py-3 text-slate-300">Results</td><td class="px-4 py-3 text-bio-300 font-medium">Ximena Perales García</td></tr>
+                                    <tr class="participation-row"><td class="px-4 py-3 text-slate-300">Procedure</td><td class="px-4 py-3 text-bio-300 font-medium">Sebastián Saldivar Aguirre</td></tr>
+                                    <tr class="participation-row"><td class="px-4 py-3 text-slate-300">Objective</td><td class="px-4 py-3 text-bio-300 font-medium">Ossmar Valladares Zapata</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- REPORT 2 -->
+        <div id="report-1" class="report-section">
+            <div class="p-4 md:p-8 max-w-5xl mx-auto">
+                <div class="mb-8 fade-in">
+                    <div class="flex items-center gap-2 mb-4">
+                        <span class="px-3 py-1 bg-emerald-600/20 text-emerald-400 rounded-full text-xs font-semibold mono">Practice 2</span>
+                        <span class="px-3 py-1 bg-slate-800 text-slate-400 rounded-full text-xs font-semibold mono">Stage 2</span>
+                    </div>
+                    <h2 class="text-2xl md:text-3xl font-bold text-white mb-2">Effect of Exercise on Breathing</h2>
+                    <p class="text-slate-400 text-sm">Friday, February 27, 2026</p>
+                </div>
+
+                <div class="flex flex-wrap gap-1 border-b border-slate-800 mb-6">
+                    <button onclick="switchTab(0, this)" class="tab-btn active px-4 py-2 text-sm font-medium" data-report="1">Metadata & Team</button>
+                    <button onclick="switchTab(1, this)" class="tab-btn px-4 py-2 text-sm font-medium text-slate-400" data-report="1">Objective & Introduction</button>
+                    <button onclick="switchTab(2, this)" class="tab-btn px-4 py-2 text-sm font-medium text-slate-400" data-report="1">Materials & Procedure</button>
+                    <button onclick="switchTab(3, this)" class="tab-btn px-4 py-2 text-sm font-medium text-slate-400" data-report="1">Results</button>
+                    <button onclick="switchTab(4, this)" class="tab-btn px-4 py-2 text-sm font-medium text-slate-400" data-report="1">Conclusion & Bibliography</button>
+                </div>
+
+                <!-- Tab 0: Metadata -->
+                <div class="tab-content active fade-in" data-report="1" data-tab="0">
+                    <div class="grid md:grid-cols-2 gap-6">
+                        <div class="bg-slate-900 rounded-xl p-6 border border-slate-800">
+                            <h3 class="text-lg font-semibold text-white mb-4 flex items-center gap-2"><i data-lucide="building-2" class="w-5 h-5 text-emerald-400"></i> Institution</h3>
+                            <p class="text-slate-300 leading-relaxed">Universidad Autónoma de Nuevo León<br>Centro de Investigación y Desarrollo de Educación Bilingüe</p>
+                        </div>
+                        <div class="bg-slate-900 rounded-xl p-6 border border-slate-800">
+                            <h3 class="text-lg font-semibold text-white mb-4 flex items-center gap-2"><i data-lucide="book-open" class="w-5 h-5 text-emerald-400"></i> Course</h3>
+                            <p class="text-slate-300 leading-relaxed">Biology in Healthcare · Stage 2 · Practice 2</p>
+                            <p class="text-slate-400 text-sm mt-1">Teacher: Cruz Vargas Alejandro Enrique</p>
+                            <p class="text-slate-400 text-sm">Group: 206</p>
+                        </div>
+                    </div>
+                    <div class="mt-6 bg-slate-900 rounded-xl p-6 border border-slate-800">
+                        <h3 class="text-lg font-semibold text-white mb-4 flex items-center gap-2"><i data-lucide="users" class="w-5 h-5 text-emerald-400"></i> Team Members</h3>
+                        <div class="overflow-x-auto">
+                            <table class="data-table w-full text-sm">
+                                <thead><tr><th class="px-4 py-3 text-left rounded-tl-lg">Student Name</th><th class="px-4 py-3 text-left rounded-tr-lg">Student ID</th></tr></thead>
+                                <tbody>
+                                    <tr><td class="px-4 py-3 text-slate-300">García García Gerardo Damian</td><td class="px-4 py-3 mono text-slate-400">2278797</td></tr>
+                                    <tr><td class="px-4 py-3 text-slate-300">García Gúzman Yareli Sarahi</td><td class="px-4 py-3 mono text-slate-400">2279426</td></tr>
+                                    <tr><td class="px-4 py-3 text-slate-300">Martínez Saldaña Nestor Saldaña</td><td class="px-4 py-3 mono text-slate-400">2278977</td></tr>
+                                    <tr><td class="px-4 py-3 text-slate-300">Perales García Ximena</td><td class="px-4 py-3 mono text-slate-400">2279417</td></tr>
+                                    <tr><td class="px-4 py-3 text-slate-300">Saldivar Aguirre Sebastián</td><td class="px-4 py-3 mono text-slate-400">2278952</td></tr>
+                                    <tr><td class="px-4 py-3 text-slate-300">Valladares Zapata Ossmar</td><td class="px-4 py-3 mono text-slate-400">2278898</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab 1: Objective & Introduction -->
+                <div class="tab-content fade-in" data-report="1" data-tab="1">
+                    <div class="bg-slate-900 rounded-xl p-6 border border-slate-800 mb-6">
+                        <h3 class="text-lg font-semibold text-white mb-4 flex items-center gap-2"><i data-lucide="target" class="w-5 h-5 text-emerald-400"></i> Objective</h3>
+                        <p class="text-slate-300 leading-relaxed">The objective in this Lab of biology, was to test the frequency of respiration per minute of one person at rest, and one that just came from doing exercise to prove that exercise makes your body consume more energy, so the respiration per minute will increase, for your body needs these energy to control the regular system of the body. Another objective was to test water and how many PH it has. The objective is to see how water changes with some chemicals we add to see if it's more, or less acid.</p>
+                    </div>
+                    <div class="bg-slate-900 rounded-xl p-6 border border-slate-800">
+                        <h3 class="text-lg font-semibold text-white mb-4 flex items-center gap-2"><i data-lucide="book-open" class="w-5 h-5 text-emerald-400"></i> Introduction</h3>
+                        <p class="text-slate-300 leading-relaxed mb-4">In this practical session, we looked at cellular respiration and its effect when exercising the body. Our focus was on understanding that cellular respiration is the essential metabolic process by which cells break down organic molecules, mainly glucose, using oxygen (in aerobic respiration) to produce usable energy in the form of adenosine triphosphate (ATP). ATP is the source of chemical energy that is essential for survival, growth, reproduction, and function of cells.</p>
+                        <p class="text-slate-300 leading-relaxed mb-4">On the other hand, in practice, not only will the change in cellular respiration be measured, but we will also seek to understand why the increase in cellular respiration increases the production of carbon dioxide and how this causes a decrease in the pH of the solution. With this information comes another highly relevant concept, which is bromothymol blue. Bromothymol blue is a chemical pH indicator widely used to determine whether a solution is acidic, neutral, or basic, with a precise range between pH 6.0 (yellow) and 7.6 (blue), showing green at a midpoint (pH 7.0).</p>
+                        <p class="text-slate-300 leading-relaxed mb-4">After learning this, it is also important to mention that when bubbling while exhaling, the solution will slowly become more acidic due to exposure to carbon dioxide.</p>
+                        <p class="text-slate-300 leading-relaxed">Once the data has been captured, ammonium hydroxide will be used to restore the solution to an alkaline pH and repeat the test to see if the solution at the end of the second attempt became more acidic, more neutral, or remained the same.</p>
+                    </div>
+                </div>
+
+                <!-- Tab 2: Materials & Procedure -->
+                <div class="tab-content fade-in" data-report="1" data-tab="2">
+                    <div class="bg-slate-900 rounded-xl p-6 border border-slate-800 mb-6">
+                        <h3 class="text-lg font-semibold text-white mb-4 flex items-center gap-2"><i data-lucide="flask-conical" class="w-5 h-5 text-emerald-400"></i> Materials</h3>
+                        <div class="space-y-4">
+                            <div class="bg-slate-800/50 rounded-lg p-4 card-hover">
+                                <h4 class="font-semibold text-emerald-300 mb-1">Bromothymol Blue Solution (200 mL)</h4>
+                                <p class="text-slate-400 text-sm leading-relaxed">This solution functions as a chemical indicator for carbon dioxide. When a person exhales the solution, carbon dioxide dissolves in the liquid and reacts with water to form carbonic acid. This reaction lowers the pH of the solution, causing it to change color from blue to green or yellow. The color change allows us to observe differences in the amount of carbon dioxide released before and after exercise.</p>
+                            </div>
+                            <div class="bg-slate-800/50 rounded-lg p-4 card-hover">
+                                <h4 class="font-semibold text-emerald-300 mb-1">200 mL Beakers (2)</h4>
+                                <p class="text-slate-400 text-sm leading-relaxed">The beakers serve as containers for the bromothymol blue solution during each trial. Using two beakers helps maintain separation between the resting and post-exercise tests, reducing contamination. Their transparent structure also allows clear observation of the color change.</p>
+                            </div>
+                            <div class="bg-slate-800/50 rounded-lg p-4 card-hover">
+                                <h4 class="font-semibold text-emerald-300 mb-1">100 mL Graduated Cylinder</h4>
+                                <p class="text-slate-400 text-sm leading-relaxed">The graduated cylinder ensures precise measurement of exactly 100 mL of solution for each trial. Maintaining the same volume in every test is essential for experimental consistency. If different volumes were used, the time required for the color change would vary, affecting the reliability of the comparison.</p>
+                            </div>
+                            <div class="bg-slate-800/50 rounded-lg p-4 card-hover">
+                                <h4 class="font-semibold text-emerald-300 mb-1">Dropper (Pipette)</h4>
+                                <p class="text-slate-400 text-sm leading-relaxed">The dropper allows the ammonia solution to be added gradually, one drop at a time. This controlled addition makes it possible to neutralize the carbonic acid formed in the solution without exceeding the necessary amount. Careful measurement of drops helps estimate the relative amount of carbon dioxide dissolved.</p>
+                            </div>
+                            <div class="bg-slate-800/50 rounded-lg p-4 card-hover">
+                                <h4 class="font-semibold text-emerald-300 mb-1">Drinking Straw</h4>
+                                <p class="text-slate-400 text-sm leading-relaxed">The straw directs exhaled air into the solution efficiently while minimizing contamination. Exhaled air contains a higher concentration of carbon dioxide than inhaled air, which ensures that the reaction with the indicator occurs effectively.</p>
+                            </div>
+                            <div class="bg-slate-800/50 rounded-lg p-4 card-hover">
+                                <h4 class="font-semibold text-emerald-300 mb-1">4% Ammonia Solution (56 mL)</h4>
+                                <p class="text-slate-400 text-sm leading-relaxed">Ammonia is a basic substance used to reverse the color change caused by dissolved carbon dioxide. As carbon dioxide forms carbonic acid in the solution, the pH decreases. Adding ammonia neutralizes the acid and restores the blue color of bromothymol blue. The number of drops required provides indirect evidence of the amount of carbon dioxide present.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-slate-900 rounded-xl p-6 border border-slate-800">
+                        <h3 class="text-lg font-semibold text-white mb-4 flex items-center gap-2"><i data-lucide="list-ordered" class="w-5 h-5 text-emerald-400"></i> Procedure</h3>
+                        <div class="space-y-4">
+                            <div class="bg-slate-800/50 rounded-lg p-5 border-l-4 border-emerald-500">
+                                <h4 class="font-semibold text-emerald-300 mb-2">Part A: Respiratory Frequency at Rest</h4>
+                                <p class="text-slate-300 text-sm leading-relaxed">In this part of the experiment two participants were selected. One participant remained at rest while the other would perform physical activity, with the participant assigned to the resting condition we started counting the number of inhalations for one full minute using a timer, this measurement was repeated at least two times to ensure more accurate results, and the values obtained were averaged to determine the respiratory frequency at rest.</p>
+                            </div>
+                            <div class="bg-slate-800/50 rounded-lg p-5 border-l-4 border-emerald-500">
+                                <h4 class="font-semibold text-emerald-300 mb-2">Part B: Respiratory Frequency After Exercise</h4>
+                                <p class="text-slate-300 text-sm leading-relaxed">For this part the second participant performed physical activity by running continuously for one minute, after finishing the exercise the number of inhalations was counted for one full minute to measure the respiratory frequency after physical activity, this process was repeated at least two times to obtain consistent results. The values were then averaged to calculate the participant's respiratory frequency after exercise and to compare it with the resting condition.</p>
+                            </div>
+                            <div class="bg-slate-800/50 rounded-lg p-5 border-l-4 border-emerald-500">
+                                <h4 class="font-semibold text-emerald-300 mb-2">Part C: Measurement of Exhaled Carbon Dioxide</h4>
+                                <p class="text-slate-300 text-sm leading-relaxed">To measure the amount of carbon dioxide exhaled, 100 mL of bromothymol blue solution was poured into a beaker. Both participants completed this procedure: the one who was at rest and the one who had exercised. Each participant exhaled into the solution through a straw for one full minute, as carbon dioxide was released into the solution, the bromothymol blue changed color from blue to pale yellow, after the minute of exhalation, ammonia solution was added drop by drop using a dropper. After each drop, the solution was stirred to mix it properly, the ammonia was added gradually until the solution returned to its original blue color, the number of drops required to reach this change was recorded, it was observed that the participant who performed exercise required more ammonia drops for the solution to return to blue. In contrast, the participant at rest, produced less carbon dioxide so fewer drops of ammonia were needed.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab 3: Results -->
+                <div class="tab-content fade-in" data-report="1" data-tab="3">
+                    <div class="bg-slate-900 rounded-xl p-6 border border-slate-800 mb-6">
+                        <h3 class="text-lg font-semibold text-white mb-4 flex items-center gap-2"><i data-lucide="table" class="w-5 h-5 text-emerald-400"></i> Table 1: Respiratory Rate</h3>
+                        <div class="overflow-x-auto">
+                            <table class="data-table w-full text-sm">
+                                <thead>
+                                    <tr>
+                                        <th class="px-4 py-3 text-left rounded-tl-lg">Condition</th>
+                                        <th class="px-4 py-3 text-left">Repetition 1</th>
+                                        <th class="px-4 py-3 text-left">Repetition 2</th>
+                                        <th class="px-4 py-3 text-left rounded-tr-lg">Average</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td class="px-4 py-3 text-slate-300 font-medium">At rest</td>
+                                        <td class="px-4 py-3 mono text-slate-400">18</td>
+                                        <td class="px-4 py-3 mono text-slate-400">12</td>
+                                        <td class="px-4 py-3 mono text-emerald-400 font-semibold">15</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="px-4 py-3 text-slate-300 font-medium">After exercise</td>
+                                        <td class="px-4 py-3 mono text-slate-400">30</td>
+                                        <td class="px-4 py-3 mono text-slate-400">37</td>
+                                        <td class="px-4 py-3 mono text-emerald-400 font-semibold">33</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="mt-4 space-y-3 text-sm text-slate-400 bg-slate-800/50 rounded-lg p-4">
+                            <p><strong class="text-slate-300">At rest:</strong> We counted the number of exhalations per minute of a person at rest twice and the average was 15.</p>
+                            <p><strong class="text-slate-300">After exercise:</strong> We count the number of exhalations per minute of a person after running for one minute and compare it with the results of a person at rest; the average was 33.</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-900 rounded-xl p-6 border border-slate-800 mb-6">
+                        <h3 class="text-lg font-semibold text-white mb-4 flex items-center gap-2"><i data-lucide="droplets" class="w-5 h-5 text-emerald-400"></i> Table 2: Drops of NH₄OH (Exhaled CO₂)</h3>
+                        <div class="overflow-x-auto">
+                            <table class="data-table w-full text-sm">
+                                <thead>
+                                    <tr>
+                                        <th class="px-4 py-3 text-left rounded-tl-lg">Condition</th>
+                                        <th class="px-4 py-3 text-left">Repetition 1</th>
+                                        <th class="px-4 py-3 text-left">Repetition 2</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td class="px-4 py-3 text-slate-300 font-medium">At rest</td>
+                                        <td class="px-4 py-3 mono text-slate-400">5 drops</td>
+                                        <td class="px-4 py-3 mono text-slate-400">5 drops</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="px-4 py-3 text-slate-300 font-medium">After exercise</td>
+                                        <td class="px-4 py-3 mono text-slate-400">6 drops</td>
+                                        <td class="px-4 py-3 mono text-slate-400">6 drops</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="mt-4 space-y-3 text-sm text-slate-400 bg-slate-800/50 rounded-lg p-4">
+                            <p><strong class="text-slate-300">At rest:</strong> A person at rest exhaled through a straw for one minute into a bottle containing bromothymol blue until the solution turned yellow and then drops of 4% NH₄OH were added until the solution returned to its blue color.</p>
+                            <p><strong class="text-slate-300">After exercise:</strong> A person ran for one minute and after that exhaled through a straw for one minute into a bottle containing bromothymol blue until the solution turned yellow and then drops of 4% NH₄OH were added until the solution returned to its blue color.</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-900 rounded-xl p-6 border border-slate-800">
+                        <h3 class="text-lg font-semibold text-white mb-4 flex items-center gap-2"><i data-lucide="line-chart" class="w-5 h-5 text-emerald-400"></i> Analysis</h3>
+                        <p class="text-slate-300 leading-relaxed">In the results of both experiments we had a difference between the person at rest and the person who ran for one minute, because after you exercise the body requires more oxygen to produce energy and to remove the carbon dioxide, so breathing becomes faster after doing a physical effort.</p>
+                    </div>
+                </div>
+
+                <!-- Tab 4: Conclusion & Bibliography -->
+                <div class="tab-content fade-in" data-report="1" data-tab="4">
+                    <div class="bg-slate-900 rounded-xl p-6 border border-slate-800 mb-6">
+                        <h3 class="text-lg font-semibold text-white mb-4 flex items-center gap-2"><i data-lucide="check-circle" class="w-5 h-5 text-emerald-400"></i> Conclusion</h3>
+                        <p class="text-slate-300 leading-relaxed">In conclusion, it is important to do the process of respiration in our body because we need to inhale oxygen to keep living also for more things like keeping homeostasis functioning correctly, regulate heart beating, lower blood pressure, improve blood flow, reduce stress, improving cognitive function, etc. As you can see, these processes help not only to just inhale and exhale they also help to make other processes occur as the previous examples and you can notice that those processes are also important to make our body function correctly as it is supposed to. Now, let's talk about how the concentration of carbon dioxide varies depending on the activity performed during a lapse of time so, when we were in the laboratory doing this experiment there was one person who was running for a minute every so often and the other one was resting and two more people were counting how many breaths each one took and the person resting did around 12-14 breaths and the person doing physical activity did around 30-35 but talking about carbon dioxide, the person resting had the lowest concentration of carbon dioxide and the concentration was varying from 400 to 1,000 ppm(parts per million) and in the other side, the person doing physical activity had the highest concentration of carbon dioxide because it was varying from 40,000 to 60,000 ppm so with this information we can see how the concentration of carbon dioxide increased a lot between the person who was resting and the person who was running.</p>
+                    </div>
+                    <div class="bg-slate-900 rounded-xl p-6 border border-slate-800 mb-6">
+                        <h3 class="text-lg font-semibold text-white mb-4 flex items-center gap-2"><i data-lucide="book-marked" class="w-5 h-5 text-emerald-400"></i> Bibliography</h3>
+                        <div class="space-y-3 text-sm text-slate-400 leading-relaxed">
+                            <p>How air quality affects exercise performance and health. (2026b, febrero 11). Iqair.com. https://www.iqair.com/mx/newsroom/does-air-quality-affect-your-workout</p>
+                            <p>Profesional, C. (2025, mayo 7). ¿Para qué sirve el amoniaco? Usos, beneficios y precauciones. Blog de limpieza; Clim Profesional. https://www.climprofesional.com/blog/para-que-sirve-el-amoniaco/</p>
+                            <p>Thermo Scientific Chemicals Azul de bromotimol. (s/f). Fishersci.es. Recuperado el 27 de febrero de 2026, de https://www.fishersci.es/shop/products/bromothymol-blue-68/11413348</p>
+                            <p>(S/f). Monash.edu. Recuperado el 27 de febrero de 2026, de https://www.monash.edu/student-academic-success/biology/cellular-respiration</p>
+                        </div>
+                    </div>
+                    <div class="bg-slate-900 rounded-xl p-6 border border-slate-800">
+                        <h3 class="text-lg font-semibold text-white mb-4 flex items-center gap-2"><i data-lucide="clipboard-list" class="w-5 h-5 text-emerald-400"></i> Participation</h3>
+                        <div class="overflow-x-auto">
+                            <table class="data-table w-full text-sm">
+                                <thead><tr><th class="px-4 py-3 text-left rounded-tl-lg">Section</th><th class="px-4 py-3 text-left rounded-tr-lg">Author</th></tr></thead>
+                                <tbody>
+                                    <tr class="participation-row"><td class="px-4 py-3 text-slate-300">Introduction</td><td class="px-4 py-3 text-emerald-300 font-medium">Gerardo Damián García García</td></tr>
+                                    <tr class="participation-row"><td class="px-4 py-3 text-slate-300">Results</td><td class="px-4 py-3 text-emerald-300 font-medium">Yareli Sarahi García Gúzman</td></tr>
+                                    <tr class="participation-row"><td class="px-4 py-3 text-slate-300">Conclusion</td><td class="px-4 py-3 text-emerald-300 font-medium">Nestor Saldaña Martínez Saldaña</td></tr>
+                                    <tr class="participation-row"><td class="px-4 py-3 text-slate-300">Procedure</td><td class="px-4 py-3 text-emerald-300 font-medium">Ximena Perales García</td></tr>
+                                    <tr class="participation-row"><td class="px-4 py-3 text-slate-300">Objective</td><td class="px-4 py-3 text-emerald-300 font-medium">Sebastián Saldivar Aguirre</td></tr>
+                                    <tr class="participation-row"><td class="px-4 py-3 text-slate-300">Materials</td><td class="px-4 py-3 text-emerald-300 font-medium">Ossmar Valladares Zapata</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- REPORT 3 -->
+        <div id="report-2" class="report-section">
+            <div class="p-4 md:p-8 max-w-5xl mx-auto">
+                <div class="mb-8 fade-in">
+                    <div class="flex items-center gap-2 mb-4">
+                        <span class="px-3 py-1 bg-amber-600/20 text-amber-400 rounded-full text-xs font-semibold mono">Practice 3</span>
+                        <span class="px-3 py-1 bg-slate-800 text-slate-400 rounded-full text-xs font-semibold mono">Stage 3</span>
+                    </div>
+                    <h2 class="text-2xl md:text-3xl font-bold text-white mb-2">Tendons and Ligaments</h2>
+                    <p class="text-slate-400 text-sm">Thursday, March 26, 2026</p>
+                </div>
+
+                <div class="flex flex-wrap gap-1 border-b border-slate-800 mb-6">
+                    <button onclick="switchTab(0, this)" class="tab-btn active px-4 py-2 text-sm font-medium" data-report="2">Metadata & Team</button>
+                    <button onclick="switchTab(1, this)" class="tab-btn px-4 py-2 text-sm font-medium text-slate-400" data-report="2">Objective & Introduction</button>
+                    <button onclick="switchTab(2, this)" class="tab-btn px-4 py-2 text-sm font-medium text-slate-400" data-report="2">Materials & Procedure</button>
+                    <button onclick="switchTab(3, this)" class="tab-btn px-4 py-2 text-sm font-medium text-slate-400" data-report="2">Results</button>
+                    <button onclick="switchTab(4, this)" class="tab-btn px-4 py-2 text-sm font-medium text-slate-400" data-report="2">Conclusion & Bibliography</button>
+                </div>
+
+                <!-- Tab 0 -->
+                <div class="tab-content active fade-in" data-report="2" data-tab="0">
+                    <div class="grid md:grid-cols-2 gap-6">
+                        <div class="bg-slate-900 rounded-xl p-6 border border-slate-800">
+                            <h3 class="text-lg font-semibold text-white mb-4 flex items-center gap-2"><i data-lucide="building-2" class="w-5 h-5 text-amber-400"></i> Institution</h3>
+                            <p class="text-slate-300 leading-relaxed">Universidad Autónoma de Nuevo León<br>Centro de Investigación y Desarrollo de Educación Bilingüe</p>
+                        </div>
+                        <div class="bg-slate-900 rounded-xl p-6 border border-slate-800">
+                            <h3 class="text-lg font-semibold text-white mb-4 flex items-center gap-2"><i data-lucide="book-open" class="w-5 h-5 text-amber-400"></i> Course</h3>
+                            <p class="text-slate-300 leading-relaxed">Biology in Healthcare · Stage 3 · Practice 3</p>
+                            <p class="text-slate-400 text-sm mt-1">Teacher: Alejandro Enrique Cruz Vargas</p>
+                            <p class="text-slate-400 text-sm">Group: 206</p>
+                        </div>
+                    </div>
+                    <div class="mt-6 bg-slate-900 rounded-xl p-6 border border-slate-800">
+                        <h3 class="text-lg font-semibold text-white mb-4 flex items-center gap-2"><i data-lucide="users" class="w-5 h-5 text-amber-400"></i> Team Members</h3>
+                        <div class="overflow-x-auto">
+                            <table class="data-table w-full text-sm">
+                                <thead><tr><th class="px-4 py-3 text-left rounded-tl-lg">Student Name</th><th class="px-4 py-3 text-left rounded-tr-lg">Student ID</th></tr></thead>
+                                <tbody>
+                                    <tr><td class="px-4 py-3 text-slate-300">García García Gerardo Damián</td><td class="px-4 py-3 mono text-slate-400">2278797</td></tr>
+                                    <tr><td class="px-4 py-3 text-slate-300">García Guzmán Yareli Sarahi</td><td class="px-4 py-3 mono text-slate-400">2279426</td></tr>
+                                    <tr><td class="px-4 py-3 text-slate-300">Martínez Saldaña Néstor</td><td class="px-4 py-3 mono text-slate-400">2278977</td></tr>
+                                    <tr><td class="px-4 py-3 text-slate-300">Perales García Ximena</td><td class="px-4 py-3 mono text-slate-400">2279417</td></tr>
+                                    <tr><td class="px-4 py-3 text-slate-300">Saldívar Aguirre Sebastián</td><td class="px-4 py-3 mono text-slate-400">2278952</td></tr>
+                                    <tr><td class="px-4 py-3 text-slate-300">Valladares Zapata Ossmar</td><td class="px-4 py-3 mono text-slate-400">2278898</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab 1 -->
+                <div class="tab-content fade-in" data-report="2" data-tab="1">
+                    <div class="bg-slate-900 rounded-xl p-6 border border-slate-800 mb-6">
+                        <h3 class="text-lg font-semibold text-white mb-4 flex items-center gap-2"><i data-lucide="target" class="w-5 h-5 text-amber-400"></i> Objective</h3>
+                        <p class="text-slate-300 leading-relaxed">The objective of this practice was to see the bones, ligaments and tendons that are part of the musculoskeletal system of the thigh and leg of a raw chicken and while we were doing the practice we were cutting the outer part of the thigh and leg of the chicken with scissors and gloves and while we were going deeper we could see things like the joint, fibula and the perone. The whole point of this practice in the laboratory was seeing the different parts of the musculoskeletal system and specifically in the thigh and leg as we said previously. To conclude, the last thing that we saw in the practice when we were in the deepest part between the thigh and leg of the chicken where the bones were connected was the perone and the ligaments that connect bone to bone that were looking like white elastic bands and other characteristic of the ligaments was that they are flexible.</p>
+                    </div>
+                    <div class="bg-slate-900 rounded-xl p-6 border border-slate-800">
+                        <h3 class="text-lg font-semibold text-white mb-4 flex items-center gap-2"><i data-lucide="book-open" class="w-5 h-5 text-amber-400"></i> Introduction</h3>
+                        <p class="text-slate-300 leading-relaxed mb-4">The skeletal system is the framework that supports the body and gives it shape. It is made up of bones, cartilage, ligaments and tendons which connect the bones to each other and hold the skeleton together. This system provides protection and support to the body's internal organs such as the brain, spinal cord, heart and lungs. It also acts as the blood factory of the body, stores calcium, iron and energy in the form of fats and allows humans to be stand up straight on two legs.</p>
+                        <p class="text-slate-300 leading-relaxed mb-4">The skeletal system has a total of 206 bones, which are divided into two groups: axial and appendicular skeleton. The axial skeleton is made up of 80 bones, which include the skull, rib cage and vertebral column. On the other hand, is the appendicular skeleton which is made up of 126 bones and is mainly composed of shoulder girdle, arm, hand, pelvic girdle, leg and foot.</p>
+                        <p class="text-slate-300 leading-relaxed mb-4">There are also different types of connective tissues that connect the joints in our body. Without them the joints wouldn't be able to do things like movement. These tissues include tendons, they connect muscles to bones, are made up of a fibrous tissue that can stretch and contract, or get smaller, and are generally quite flexible and bendy ligaments. All working together, tendons allow the movement of your joints by either creating tension in the muscle. This makes the muscle contract and move. The other thing they do is provide additional support to a joint by reducing stress around the other parts of the muscle. On the other hand, there are ligaments, they connect bones to other bones. Some are flexible, some are more rigid. They provide support for internal organs. Finally, cartilage varies throughout life. As a young baby, the knees are not fully formed, and cartilage is placed at the knee until it hardens at around age 5. Usually a very thin substance, cartilage, needs to be maintained through diffusion, instead of the usual vein and capillary structure of other vessels or organs. It is found in the nose, ears and trachea and prevents friction and withstands shock.</p>
+                    </div>
+                </div>
+
+                <!-- Tab 2 -->
+                <div class="tab-content fade-in" data-report="2" data-tab="2">
+                    <div class="bg-slate-900 rounded-xl p-6 border border-slate-800 mb-6">
+                        <h3 class="text-lg font-semibold text-white mb-4 flex items-center gap-2"><i data-lucide="flask-conical" class="w-5 h-5 text-amber-400"></i> Materials</h3>
+                        <div class="space-y-4">
+                            <div class="bg-slate-800/50 rounded-lg p-4 card-hover">
+                                <h4 class="font-semibold text-amber-300 mb-1">Lab Coat</h4>
+                                <p class="text-slate-400 text-sm leading-relaxed">We use the lab coat for we can enter into the laboratory with a great safety that nothing is going to happen to us if we apply the experiment correctly.</p>
+                            </div>
+                            <div class="bg-slate-800/50 rounded-lg p-4 card-hover">
+                                <h4 class="font-semibold text-amber-300 mb-1">Chicken Leg and Thigh Together</h4>
+                                <p class="text-slate-400 text-sm leading-relaxed">The chicken was the main center of this experiment.</p>
+                            </div>
+                            <div class="bg-slate-800/50 rounded-lg p-4 card-hover">
+                                <h4 class="font-semibold text-amber-300 mb-1">Scissors</h4>
+                                <p class="text-slate-400 text-sm leading-relaxed">We use some type of scissors so we can cut through the skin of the chicken leg. We use them also to cut muscles and tendons, in search of an articulation that is on the bone that joins the leg, and the chicken thigh.</p>
+                            </div>
+                            <div class="bg-slate-800/50 rounded-lg p-4 card-hover">
+                                <h4 class="font-semibold text-amber-300 mb-1">Gloves</h4>
+                                <p class="text-slate-400 text-sm leading-relaxed">We use gloves for that we don't contaminate ourselves and the chicken. We use gloves also because the chicken can have some muscles or skin with fats, to protect ourselves of any fats in our hands that can contaminate our body.</p>
+                            </div>
+                            <div class="bg-slate-800/50 rounded-lg p-4 card-hover">
+                                <h4 class="font-semibold text-amber-300 mb-1">Plate</h4>
+                                <p class="text-slate-400 text-sm leading-relaxed">The plate we use was a circle plate that help us to open the chicken and start searching what we were searching for.</p>
+                            </div>
+                            <div class="bg-slate-800/50 rounded-lg p-4 card-hover">
+                                <h4 class="font-semibold text-amber-300 mb-1">Trash Bag</h4>
+                                <p class="text-slate-400 text-sm leading-relaxed">We use the trash bag for we can put away the chicken and gloves when the experiment had been completed</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-slate-900 rounded-xl p-6 border border-slate-800">
+                        <h3 class="text-lg font-semibold text-white mb-4 flex items-center gap-2"><i data-lucide="list-ordered" class="w-5 h-5 text-amber-400"></i> Procedure</h3>
+                        <ol class="list-decimal list-inside space-y-4 text-slate-300 text-sm leading-relaxed ml-2">
+                            <li>First, we put on all the necessary equipment such as gloves and a lab coat for safety and to prevent bacteria from reaching our body.</li>
+                            <li>Then, we move the chicken leg and thigh to a plate, in order to cut the chicken skin and see the muscle.</li>
+                            <li>Next, after observing the muscle, we began the process of removing it until we observed one of the most important things of the experiment, the tendon, an elastic and rigid connective tissue that connects from muscle to muscle.</li>
+                            <li>After observing the tendon, we continued removing the muscle until we saw the bones. Eventually, we saw the tibia and another essential thing to observe, the ligament, another tissue that connects bone to bone.</li>
+                            <li>Finally, after finishing all the things we wanted to observe, we cleaned the plate, put the chicken in the trash, and cleaned the work area.</li>
+                        </ol>
+                    </div>
+                </div>
+
+                <!-- Tab 3: Results -->
+                <div class="tab-content fade-in" data-report="2" data-tab="3">
+                    <div class="bg-slate-900 rounded-xl p-6 border border-slate-800">
+                        <h3 class="text-lg font-semibold text-white mb-6 flex items-center gap-2"><i data-lucide="clipboard-check" class="w-5 h-5 text-amber-400"></i> Results — Step-by-Step Observations</h3>
+                        <div class="overflow-x-auto">
+                            <table class="data-table w-full text-sm">
+                                <thead>
+                                    <tr>
+                                        <th class="px-4 py-3 text-left rounded-tl-lg">Step</th>
+                                        <th class="px-4 py-3 text-left rounded-tr-lg">Description</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td class="px-4 py-3 text-amber-300 font-semibold whitespace-nowrap">Step 1: Initial Skin Removal</td>
+                                        <td class="px-4 py-3 text-slate-300 leading-relaxed">Basically, we removed the chicken's skin to observe its other skin layer, described as follows: a thin membrane or connective tissue, followed directly by the subcutaneous fat layer and, finally, the muscle (the chicken meat). But just by looking at the skin layer, we discovered that we were only beginning to observe a small part of the body structure of a chicken; that chicken we consume daily was only just beginning to be analyzed.</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="px-4 py-3 text-amber-300 font-semibold whitespace-nowrap">Step 2: Muscle Layer Identification</td>
+                                        <td class="px-4 py-3 text-slate-300 leading-relaxed">Following this, we were able to observe that skeletal muscle bundles, called fascicles, are groupings of individual muscle fibers wrapped by connective tissue called perimysium. Here we conclude our second observation to continue with the process.</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="px-4 py-3 text-amber-300 font-semibold whitespace-nowrap">Step 3: Tendon Examination</td>
+                                        <td class="px-4 py-3 text-slate-300 leading-relaxed">By pulling on specific muscle groups, we identified the tendons. These are a tough, fibrous band of connective tissue that attaches muscle to bone, acting as a "mechanical bridge" that transfers force to facilitate body movement and joint stability. It was an incredibly work doing by our team, because we almost finished to analize the composition of the chicken.</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="px-4 py-3 text-amber-300 font-semibold whitespace-nowrap">Step 4: Joint & Ligament Analysis</td>
+                                        <td class="px-4 py-3 text-slate-300 leading-relaxed">Upon reaching the joint (hinge), we observed ligaments. These fibrous strictures connect bone to bone, giving stability to the joint and limiting its range of motion to help prevent injury. It was difficult and struggling to reach at this point.</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="px-4 py-3 text-amber-300 font-semibold whitespace-nowrap">Step 5: Cartilage Observation</td>
+                                        <td class="px-4 py-3 text-slate-300 leading-relaxed">At the epiphysis (end) of the bones we identified a smooth pearly white layer of articular cartilage, its slippery texture is designed to reduce friction and absorb shock during movement but it also kind of helps things glide more easily, it's pretty important for how the joint works.</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="px-4 py-3 text-amber-300 font-semibold whitespace-nowrap">Step 6: Bone Marrow/Internal Structure</td>
+                                        <td class="px-4 py-3 text-slate-300 leading-relaxed">In the final stage we examined the cross-section of a bone, we noted the hard compact bone on the exterior and the softer dark red bone marrow inside which is the site of blood cell production</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab 4 -->
+                <div class="tab-content fade-in" data-report="2" data-tab="4">
+                    <div class="bg-slate-900 rounded-xl p-6 border border-slate-800 mb-6">
+                        <h3 class="text-lg font-semibold text-white mb-4 flex items-center gap-2"><i data-lucide="check-circle" class="w-5 h-5 text-amber-400"></i> Conclusion</h3>
+                        <p class="text-slate-300 leading-relaxed">The skeletal system is a very organized structure that effectively supports and protects the human body and it also enables movement, each component like bones, cartilage, ligaments, and tendons which plays a specific role that contributes to the system's overall function. The bones provide the main framework and protect vital organs while also storing minerals and producing blood cells, the division into axial and appendicular skeleton allows both stability and mobility also balancing protection with movement additionally connective tissues are essential for joint function: tendons enable movement by connecting muscles to bones, ligaments stabilize joints by linking bones together, and cartilage reduces friction and absorbs shock, altogether these structures work in coordination to maintain posture, facilitate motion, and ensure the body functions efficiently.</p>
+                    </div>
+                    <div class="bg-slate-900 rounded-xl p-6 border border-slate-800 mb-6">
+                        <h3 class="text-lg font-semibold text-white mb-4 flex items-center gap-2"><i data-lucide="book-marked" class="w-5 h-5 text-amber-400"></i> Bibliography</h3>
+                        <div class="space-y-3 text-sm text-slate-400 leading-relaxed">
+                            <p>"Biology Bricks." Biology Bricks, www.biologybricks.co.uk/skeleton/tendons-ligaments-cartilage.html.</p>
+                            <p>Caon, Martin. "System." Examination Questions and Answers in Basic Anatomy and Physiology, 2020, pp. 185–212, https://doi.org/10.1007/978-3-030-47314-3_7.</p>
+                            <p>"Skeletal System." Google Books, Simon Rose, 2019, books.google.com.mx/books? Accessed 26 Mar. 2026.</p>
+                        </div>
+                    </div>
+                    <div class="bg-slate-900 rounded-xl p-6 border border-slate-800">
+                        <h3 class="text-lg font-semibold text-white mb-4 flex items-center gap-2"><i data-lucide="clipboard-list" class="w-5 h-5 text-amber-400"></i> Participation Table</h3>
+                        <div class="overflow-x-auto">
+                            <table class="data-table w-full text-sm">
+                                <thead><tr><th class="px-4 py-3 text-left rounded-tl-lg">Section</th><th class="px-4 py-3 text-left rounded-tr-lg">Author</th></tr></thead>
+                                <tbody>
+                                    <tr class="participation-row"><td class="px-4 py-3 text-slate-300">Objective</td><td class="px-4 py-3 text-amber-300 font-medium">Nestor Martínez Saldaña</td></tr>
+                                    <tr class="participation-row"><td class="px-4 py-3 text-slate-300">Materials</td><td class="px-4 py-3 text-amber-300 font-medium">Sebastian Saldivar Aguirre</td></tr>
+                                    <tr class="participation-row"><td class="px-4 py-3 text-slate-300">Introduction</td><td class="px-4 py-3 text-amber-300 font-medium">Yareli Sarahi Garcia Guzman</td></tr>
+                                    <tr class="participation-row"><td class="px-4 py-3 text-slate-300">Procedure</td><td class="px-4 py-3 text-amber-300 font-medium">Gerardo Damián García García</td></tr>
+                                    <tr class="participation-row"><td class="px-4 py-3 text-slate-300">Results</td><td class="px-4 py-3 text-amber-300 font-medium">Ossmar Valladares Zapata</td></tr>
+                                    <tr class="participation-row"><td class="px-4 py-3 text-slate-300">Conclusion</td><td class="px-4 py-3 text-amber-300 font-medium">Ximena Perales García</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- REPORT 4 -->
+        <div id="report-3" class="report-section">
+            <div class="p-4 md:p-8 max-w-5xl mx-auto">
+                <div class="mb-8 fade-in">
+                    <div class="flex items-center gap-2 mb-4">
+                        <span class="px-3 py-1 bg-rose-600/20 text-rose-400 rounded-full text-xs font-semibold mono">Practice 4</span>
+                        <span class="px-3 py-1 bg-slate-800 text-slate-400 rounded-full text-xs font-semibold mono">Stage 4</span>
+                    </div>
+                    <h2 class="text-2xl md:text-3xl font-bold text-white mb-2">The Composition of Organs on a Larger Scale</h2>
+                    <p class="text-slate-400 text-sm">Monday, May 15, 2026</p>
+                </div>
+
+                <div class="flex flex-wrap gap-1 border-b border-slate-800 mb-6">
+                    <button onclick="switchTab(0, this)" class="tab-btn active px-4 py-2 text-sm font-medium" data-report="3">Metadata & Team</button>
+                    <button onclick="switchTab(1, this)" class="tab-btn px-4 py-2 text-sm font-medium text-slate-400" data-report="3">Objective & Introduction</button>
+                    <button onclick="switchTab(2, this)" class="tab-btn px-4 py-2 text-sm font-medium text-slate-400" data-report="3">Tissues</button>
+                    <button onclick="switchTab(3, this)" class="tab-btn px-4 py-2 text-sm font-medium text-slate-400" data-report="3">Cells & Muscles</button>
+                    <button onclick="switchTab(4, this)" class="tab-btn px-4 py-2 text-sm font-medium text-slate-400" data-report="3">Conclusion & Bibliography</button>
+                </div>
+
+                <!-- Tab 0 -->
+                <div class="tab-content active fade-in" data-report="3" data-tab="0">
+                    <div class="grid md:grid-cols-2 gap-6">
+                        <div class="bg-slate-900 rounded-xl p-6 border border-slate-800">
+                            <h3 class="text-lg font-semibold text-white mb-4 flex items-center gap-2"><i data-lucide="building-2" class="w-5 h-5 text-rose-400"></i> Institution</h3>
+                            <p class="text-slate-300 leading-relaxed">Universidad Autónoma de Nuevo León<br>Centro de Investigación y Desarrollo de Educación Bilingüe</p>
+                        </div>
+                        <div class="bg-slate-900 rounded-xl p-6 border border-slate-800">
+                            <h3 class="text-lg font-semibold text-white mb-4 flex items-center gap-2"><i data-lucide="book-open" class="w-5 h-5 text-rose-400"></i> Course</h3>
+                            <p class="text-slate-300 leading-relaxed">Biology in Healthcare · Stage 4 · Lab Report</p>
+                            <p class="text-slate-400 text-sm mt-1">Teacher: Cruz Vargas Alejandro Enrique</p>
+                            <p class="text-slate-400 text-sm">Group: 206</p>
+                        </div>
+                    </div>
+                    <div class="mt-6 bg-slate-900 rounded-xl p-6 border border-slate-800">
+                        <h3 class="text-lg font-semibold text-white mb-4 flex items-center gap-2"><i data-lucide="users" class="w-5 h-5 text-rose-400"></i> Team Members</h3>
+                        <div class="overflow-x-auto">
+                            <table class="data-table w-full text-sm">
+                                <thead><tr><th class="px-4 py-3 text-left rounded-tl-lg">Student Name</th><th class="px-4 py-3 text-left rounded-tr-lg">Student ID</th></tr></thead>
+                                <tbody>
+                                    <tr><td class="px-4 py-3 text-slate-300">García García Gerardo Damian</td><td class="px-4 py-3 mono text-slate-400">2278797</td></tr>
+                                    <tr><td class="px-4 py-3 text-slate-300">García Gúzman Yareli Sarahi</td><td class="px-4 py-3 mono text-slate-400">2279426</td></tr>
+                                    <tr><td class="px-4 py-3 text-slate-300">Martínez Saldaña Nestor Saldaña</td><td class="px-4 py-3 mono text-slate-400">2278977</td></tr>
+                                    <tr><td class="px-4 py-3 text-slate-300">Perales García Ximena</td><td class="px-4 py-3 mono text-slate-400">2279417</td></tr>
+                                    <tr><td class="px-4 py-3 text-slate-300">Saldivar Aguirre Sebastián</td><td class="px-4 py-3 mono text-slate-400">2278952</td></tr>
+                                    <tr><td class="px-4 py-3 text-slate-300">Valladares Zapata Ossmar</td><td class="px-4 py-3 mono text-slate-400">2278898</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab 1: Tissues -->
+                <div class="tab-content fade-in" data-report="3" data-tab="1">
+                    <div class="bg-slate-900 rounded-xl p-6 border border-slate-800 mb-6">
+                        <h3 class="text-lg font-semibold text-white mb-4 flex items-center gap-2"><i data-lucide="layers" class="w-5 h-5 text-rose-400"></i> Tissues</h3>
+                        <p class="text-slate-300 leading-relaxed mb-4">Regarding the types of tissues, they are divided into four different types.</p>
+                        <div class="grid md:grid-cols-2 gap-4 mb-4">
+                            <div class="bg-slate-800/50 rounded-lg p-4 border border-slate-700/30"><span class="text-rose-400 font-semibold">•</span> <span class="text-white font-medium">Epithelial</span></div>
+                            <div class="bg-slate-800/50 rounded-lg p-4 border border-slate-700/30"><span class="text-rose-400 font-semibold">•</span> <span class="text-white font-medium">Connective</span></div>
+                            <div class="bg-slate-800/50 rounded-lg p-4 border border-slate-700/30"><span class="text-rose-400 font-semibold">•</span> <span class="text-white font-medium">Muscular</span></div>
+                            <div class="bg-slate-800/50 rounded-lg p-4 border border-slate-700/30"><span class="text-rose-400 font-semibold">•</span> <span class="text-white font-medium">Nervous</span></div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-6">
+                        <div class="bg-slate-900 rounded-xl p-6 border border-l-4 border-l-rose-500 border-slate-800">
+                            <h4 class="text-lg font-semibold text-white mb-3 flex items-center gap-2"><span class="w-2 h-2 bg-rose-400 rounded-full"></span> Epithelial</h4>
+                            <p class="text-slate-300 leading-relaxed">The epithelium is a type of body tissue that forms the covering on all internal and external surfaces of your body, lines body cavities and hollow organs and is the major tissue in glands. Epithelial tissue has a variety of functions depending on where it's located in the body, including protection, secretion and absorption. In addition, epithelial cells have specific names depending on their shape and arrangement. In terms of shape, they can be classified into three different types: squamous epithelium, cuboidal epithelium, and columnar epithelium. On the other hand, based on the arrangement of the cells, they can also be classified into three different types: simple, stratified, and pseudostratified.</p>
+                        </div>
+
+                        <div class="bg-slate-900 rounded-xl p-6 border border-l-4 border-l-rose-500 border-slate-800">
+                            <h4 class="text-lg font-semibold text-white mb-3 flex items-center gap-2"><span class="w-2 h-2 bg-rose-400 rounded-full"></span> Connective</h4>
+                            <p class="text-slate-300 leading-relaxed">Connective tissue is a catch-all term for tissues that hold the body together and link its different parts. It is essential for maintaining the structure of the body. Different forms of connective tissue can be found nearly everywhere in the body. What does connective tissue do? Connective tissues help the body in many ways: Attaching: Connective tissues such as ligaments and tendons can anchor body parts in place. Cushioning: Cartilage absorbs impact while helping keep bones together. Flexing: Elastic connective tissues are stretchy and can twist and bend. This helps the body move around and limits injuries caused by impacts or movement forces. There are also other functions, such as supplying, protecting, separating, and supporting.</p>
+                        </div>
+
+                        <div class="bg-slate-900 rounded-xl p-6 border border-l-4 border-l-rose-500 border-slate-800">
+                            <h4 class="text-lg font-semibold text-white mb-3 flex items-center gap-2"><span class="w-2 h-2 bg-rose-400 rounded-full"></span> Muscular</h4>
+                            <p class="text-slate-300 leading-relaxed">Muscle tissue is extensible, elastic, and contractile, capable of stretching and returning to its original shape. Its cells are organized in bundles and allow body movement. There are three types: skeletal muscle, responsible for voluntary movement and rapid contraction; cardiac muscle, striated and involuntary, found in the heart; and smooth muscle, with slow and involuntary contractions, located in internal organs and main arteries of the human body.</p>
+                        </div>
+
+                        <div class="bg-slate-900 rounded-xl p-6 border border-l-4 border-l-rose-500 border-slate-800">
+                            <h4 class="text-lg font-semibold text-white mb-3 flex items-center gap-2"><span class="w-2 h-2 bg-rose-400 rounded-full"></span> Nervous</h4>
+                            <p class="text-slate-300 leading-relaxed">Nervous tissue is made up of neurons and glial cells, specialized in transmitting electrical impulses throughout the body. Neurons have a soma, axons, and dendrites, which allow them to send and receive information. Glial cells provide support, nutrition, and protection to neurons. Among them are astrocytes, oligodendrocytes, Schwann cells, and microglia. This tissue coordinates functions of the central and peripheral nervous systems in the human body.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab 2: Types of Muscle & Blood Cells & Sexual Cells -->
+                <div class="tab-content fade-in" data-report="3" data-tab="2">
+                    <div class="bg-slate-900 rounded-xl p-6 border border-slate-800 mb-6">
+                        <h3 class="text-lg font-semibold text-white mb-4 flex items-center gap-2"><i data-lucide="heart-pulse" class="w-5 h-5 text-rose-400"></i> Types of Muscle</h3>
+                        <div class="space-y-4">
+                            <div class="bg-slate-800/50 rounded-lg p-5 card-hover border-l-4 border-red-500">
+                                <h4 class="font-semibold text-white mb-2">Cardiac Muscle</h4>
+                                <p class="text-slate-300 text-sm leading-relaxed">The cardiac muscle is responsible for the contractility of the heart and, therefore, the pumping action. This type of muscle makes only presence in the heart (myocardium). The cardiac muscle must contract with enough force and enough blood to supply the metabolic demands of the entire body. Cardiac muscle differs from skeletal muscle in that it exhibits rhythmic contractions and is not under voluntary control. The rhythmic contraction of cardiac muscle is regulated by the sinoatrial node of the heart, which serves as the heart's pacemaker.</p>
+                            </div>
+                            <div class="bg-slate-800/50 rounded-lg p-5 card-hover border-l-4 border-orange-500">
+                                <h4 class="font-semibold text-white mb-2">Skeletal Muscle</h4>
+                                <p class="text-slate-300 text-sm leading-relaxed">Skeletal muscle is made of long fibers attached to bones through connective tissues. It helps the body move and receives signals from the nervous system to contract and create movement. There are more than 600 skeletal muscles in the human body. This muscle is responsible for voluntary actions like walking, running, and lifting objects. Skeletal muscle works through contraction and relaxation to move different body parts and maintain posture.</p>
+                            </div>
+                            <div class="bg-slate-800/50 rounded-lg p-5 card-hover border-l-4 border-yellow-500">
+                                <h4 class="font-semibold text-white mb-2">Smooth Muscle</h4>
+                                <p class="text-slate-300 text-sm leading-relaxed">Smooth muscle has elongated cells and is located in the walls of organs such as the stomach, intestines, and arteries. It helps with involuntary functions like digestion, circulation, and the movement of substances through the body. Unlike skeletal muscle, smooth muscle works automatically without conscious control. Its contractions are slower and continuous, helping organs perform important internal functions necessary for the body every day.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-900 rounded-xl p-6 border border-slate-800 mb-6">
+                        <h3 class="text-lg font-semibold text-white mb-4 flex items-center gap-2"><i data-lucide="droplet" class="w-5 h-5 text-rose-400"></i> Types of Blood Cells</h3>
+                        <div class="space-y-4">
+                            <div class="bg-slate-800/50 rounded-lg p-5 card-hover">
+                                <h4 class="font-semibold text-red-400 mb-2">Erythrocytes</h4>
+                                <p class="text-slate-300 text-sm leading-relaxed">The majority of the cellular phase that settles after centrifugation is composed of red blood cells, also called erythrocytes. Erythrocytes are biconcave cells that resemble pills with a dimple on both sides of their surface. There are about 200M of them in a drop of blood.</p>
+                            </div>
+                            <div class="bg-slate-800/50 rounded-lg p-5 card-hover">
+                                <h4 class="font-semibold text-purple-400 mb-2">Thrombocytes</h4>
+                                <p class="text-slate-300 text-sm leading-relaxed">These cells can fragment and shed pieces of cytoplasm that remain enclosed in their membrane. Platelets play a basic role in blood coagulation and prevent us from bleeding out when an injury breaks a blood vessel. Under microscope, they look like small, colorless, disc-shaped corpuscles.</p>
+                            </div>
+                            <div class="bg-slate-800/50 rounded-lg p-5 card-hover">
+                                <h4 class="font-semibold text-green-400 mb-2">Leukocytes</h4>
+                                <p class="text-slate-300 text-sm leading-relaxed">They are like soldiers in our body because they defend us from infections, bad bacteria and viruses that want to hurt us. There are different types of course but the most important first are the neutrophils. They arrive first when you have a cut or a bacteria attack and literal, they eat them to destroy the danger fast.</p>
+                            </div>
+                            <div class="bg-slate-800/50 rounded-lg p-5 card-hover">
+                                <h4 class="font-semibold text-cyan-400 mb-2">Lymphocytes</h4>
+                                <p class="text-slate-300 text-sm leading-relaxed">These guys are the absolute geniuses of our immune system. While other white blood cells like neutrophils just run in and blindly eat whatever bacteria they find, lymphocytes are like the elite, high-tech secret service. They don't just fight; they study the enemy to create a perfect strategy.</p>
+                            </div>
+                            <div class="bg-slate-800/50 rounded-lg p-5 card-hover">
+                                <h4 class="font-semibold text-cyan-300 mb-2">B Cells & T Cells</h4>
+                                <p class="text-slate-300 text-sm leading-relaxed">The B cells are like weapons factories because they produce these special proteins called antibodies. These antibodies act like custom-made tracking devices that lock onto specific viruses or bacteria so the rest of the body can destroy them. But the coolest part is the memory cells they create. Once you fight off a virus, these cells remember it forever, so if the same bad guy tries to enter your body years later, your system destroys it before you even feel sick. That is literally how vaccines work! On the other side, we have the T cells, and they have a couple of jobs. Some are called Helper T cells, and they act like the commanders of the army, shouting signals to tell other cells when to attack. Then you have the Cytotoxic T cells, which people literally call Killer T cells because their job is to find your own body cells that have already been infected by a virus or turned into cancer, and they destroy them to stop the damage from spreading. It is a super complex and beautiful system</p>
+                            </div>
+                            <div class="bg-slate-800/50 rounded-lg p-5 card-hover">
+                                <h4 class="font-semibold text-emerald-400 mb-2">Neutrophils</h4>
+                                <p class="text-slate-300 text-sm leading-relaxed">They are the most abundant white cell in our body, approximately makes to a 50% to a 70% of white cells in our body, also there are an special and necessary part of the immune system, because of its capacity to produce white cells in our body. Neutrophils are white cells that prevent infections in our body.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab 3: Sexual Cells -->
+                <div class="tab-content fade-in" data-report="3" data-tab="3">
+                    <div class="bg-slate-900 rounded-xl p-6 border border-slate-800 mb-6">
+                        <h3 class="text-lg font-semibold text-white mb-4 flex items-center gap-2"><i data-lucide="dna" class="w-5 h-5 text-rose-400"></i> Types of Sexual Cells</h3>
+                        <div class="space-y-6">
+                            <div class="bg-slate-800/50 rounded-lg p-5 card-hover border-l-4 border-blue-400">
+                                <h4 class="font-semibold text-white mb-3 text-lg">Sperm</h4>
+                                <p class="text-slate-300 text-sm leading-relaxed">Sperm are the male reproductive cells that are key to reproduction and fulfilling their biological function in humans. They are produced in the testes, the primary organs of male reproduction. Inside the testes are many microscopic structures called seminiferous tubules, which are thin, coiled tubes where sperm formation occurs. Cells called spermatogonia are found in the walls of the seminiferous tubules. These cells divide and live in the walls until they develop into fully grown, or mature, sperm. Sertoli cells are also present within the seminiferous tubules, providing nutrition and supporting the development of healthy, mature sperm. Once sperm are formed in the seminiferous tubules, they travel directly to the center of the tubule, where they then pass into tubes within the testes that transport them to the epididymis. The epididymis is a long, curved part of the testicle, located throughout its length. Sperm complete their maturation process in the epididymis and are then stored until ejaculation occurs. The epididymis has three main parts: the head, the body, and the tail. Sperm complete their maturation process in the head, and in the body, they are transferred to the tail for storage and subsequent use during ejaculation. From the tail to the epididymis, then sperm move into a tube called the vas deferens, that transports them from the testes directly to the urethra. During the eyaculation, sperm travel through the vas defensers and mix with some fluids produced by seminal vesicles and the prostate gland. The sperm is the main cell by which we have right now, live.</p>
+                            </div>
+                            <div class="bg-slate-800/50 rounded-lg p-5 card-hover border-l-4 border-pink-400">
+                                <h4 class="font-semibold text-white mb-3 text-lg">The Ovum</h4>
+                                <p class="text-slate-300 text-sm leading-relaxed">The ovum is the female reproductive cell and its main function is to participate in human reproduction, it is formed inside the ovaries and contains genetic information from the mother, one of its characteristics is that it is a large cell with nutrient reserves that help the beginning of the development of the embryo/fetus, it is also different from the sperm cell because the ovum does not move on its own and women are born with a limited amount of these, during each menstrual cycle only one ovum matures which can be fertilized if it comes into contact with a sperm cell, the ovaries are two organs of the female reproductive system located on both sides of the uterus, their main job is to produce ovums and hormones such as estrogen and progesterone these hormones help control the menstrual cycle and different changes in the body. Inside each ovary there are small structures called follicles which function as a type of protection and allow the growth and maturation of the ova. The development of the follicle varies in stages. At the beginning many follicles start to grow but normally only one fully matures while the follicle increases in size the ovum also matures inside it when the follicle reaches its maximum development ovulation occurs, which is when the follicle breaks and releases the ovum into the fallopian tubes after releasing the ovum the follicle changes and forms the corpus luteum, a structure that produces hormones to prepare the uterus in case of pregnancy if there is no fertilization pregnancy the luteum disappears and the menstrual cycle starts again.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab 4: Conclusion & Bibliography -->
+                <div class="tab-content fade-in" data-report="3" data-tab="4">
+                    <div class="bg-slate-900 rounded-xl p-6 border border-slate-800 mb-6">
+                        <h3 class="text-lg font-semibold text-white mb-4 flex items-center gap-2"><i data-lucide="check-circle" class="w-5 h-5 text-rose-400"></i> Conclusions</h3>
+                        <p class="text-slate-300 leading-relaxed mb-4">In conclusion, the four types of tissues have specialized characteristics suited to specific functions; however, this does not mean that they can function effectively on their own. When they work together, they complement one another to make all areas of the human body function much more efficiently. Without them, there would be many complications, and the absence of even one could be fatal, since, as mentioned earlier, their specialized roles are crucial for everything to function normally.</p>
+                        <p class="text-slate-300 leading-relaxed mb-4">Muscles are very important because they help the body move and do many functions every day. Skeletal muscle helps us move our arms, legs, and other body parts voluntarily. Smooth muscle works automatically in organs like the stomach and intestines to help digestion and circulation. Cardiac muscle is only found in the heart and pumps blood through the body. Even though these muscles are different, they all contract and relax to keep the body working properly and help us stay alive.</p>
+                        <p class="text-slate-300 leading-relaxed mb-4">Blood cells are essential for life because they transport oxygen, defend our body against diseases, and heal injuries by the three main types that exist, and they are produced in the bone marrow to ensure energy production and waste removal. Without them we wouldn't be alive and we would die instantly because the oxygen is not being transported and also the blood wouldn't be circulating through our body and that would make a lot of functions not happen.</p>
+                        <p class="text-slate-300 leading-relaxed">Sex cells are fundamental for human reproduction since they allow the formation of a new being by joining the genetic information of the man that gives the sperm and the woman who has the ovum, the ovum and the sperm cell have different characteristics and functions but they work in a complementary and cooperative way during fertilization, In addition processes such as the development of follicles and the production of hormones in the ovaries are essential for the female reproductive system to function correctly.</p>
+                    </div>
+                    <div class="bg-slate-900 rounded-xl p-6 border border-slate-800 mb-6">
+                        <h3 class="text-lg font-semibold text-white mb-4 flex items-center gap-2"><i data-lucide="book-marked" class="w-5 h-5 text-rose-400"></i> References</h3>
+                        <div class="space-y-3 text-sm text-slate-400 leading-relaxed">
+                            <p>Azaña, S. (2024, julio 3). ¿Cómo es el espermatozoide? - Formación, partes y función. Reproducción Asistida ORG. https://www.reproduccionasistida.org/espermatozoide/</p>
+                            <p>Connective tissue. (2025, febrero 26). Cleveland Clinic. https://my.cleversalclinic.org/health/body/connective-tissue</p>
+                            <p>Epithelium. (2021, noviembre 19). Cleveland Clinic. https://my.clevelandclinic.org/health/articles/22062-epithelium</p>
+                            <p>Navarro, P. B., & Torres, A. (Directores). (2021, septiembre 21). Cómo examinar cortes histológicos.</p>
+                            <p>Neutrophils. (2023, septiembre 7). Cleveland Clinic. https://my.clevelandclinic.org/health/body/22313-neutrophils</p>
+                            <p>Visible Body, & part of Cengage Learning. (s/f). Introducción visual a la anatomía humana. Visiblebody.com. Recuperado el 16 de mayo de 2026, de https://www.visiblebody.com/es/learn/</p>
+                        </div>
+                    </div>
+                    <div class="bg-slate-900 rounded-xl p-6 border border-slate-800">
+                        <h3 class="text-lg font-semibold text-white mb-4 flex items-center gap-2"><i data-lucide="clipboard-list" class="w-5 h-5 text-rose-400"></i> Participation</h3>
+                        <div class="overflow-x-auto">
+                            <table class="data-table w-full text-sm">
+                                <thead><tr><th class="px-4 py-3 text-left rounded-tl-lg">Section</th><th class="px-4 py-3 text-left rounded-tr-lg">Author</th></tr></thead>
+                                <tbody>
+                                    <tr class="participation-row"><td class="px-4 py-3 text-slate-300">Epithelial tissue & Connective tissue, Cardiac muscle, Conclusion (Paragraph 1)</td><td class="px-4 py-3 text-rose-300 font-medium">Gerardo Damián García García</td></tr>
+                                    <tr class="participation-row"><td class="px-4 py-3 text-slate-300">Muscular tissue & Nervous tissue, Smooth muscle & Skeletal muscle, Conclusion (Paragraph 2)</td><td class="px-4 py-3 text-rose-300 font-medium">Yareli Sarahi García Gúzman</td></tr>
+                                    <tr class="participation-row"><td class="px-4 py-3 text-slate-300">Erythrocytes & Thrombocytes, Conclusion (Paragraph 3)</td><td class="px-4 py-3 text-rose-300 font-medium">Nestor Saldaña Martínez Saldaña</td></tr>
+                                    <tr class="participation-row"><td class="px-4 py-3 text-slate-300">Ovum, Conclusion (Paragraph 4)</td><td class="px-4 py-3 text-rose-300 font-medium">Ximena Perales García & Sebastián Saldivar Aguirre</td></tr>
+                                    <tr class="participation-row"><td class="px-4 py-3 text-slate-300">Neutrophils & Sperm</td><td class="px-4 py-3 text-rose-300 font-medium">Ximena Perales García & Sebastián Saldivar Aguirre</td></tr>
+                                    <tr class="participation-row"><td class="px-4 py-3 text-slate-300">B & T cells, Lymphocytes, Leukocytes</td><td class="px-4 py-3 text-rose-300 font-medium">Ossmar Valladares Zapata</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        // Initialize Lucide icons
+        lucide.createIcons();
+
+        let currentReport = 0;
+
+        function switchReport(index) {
+            currentReport = index;
+            
+            // Hide all reports
+            document.querySelectorAll('.report-section').forEach(el => el.classList.remove('active'));
+            // Show selected report
+            document.getElementById(`report-${index}`).classList.add('active');
+
+            // Update sidebar active state
+            const navBtns = document.querySelectorAll('#reportNav .sidebar-item');
+            navBtns.forEach((btn, i) => {
+                btn.classList.toggle('active', i === index);
+            });
+
+            // Reset tabs for the new report
+            const reportEl = document.getElementById(`report-${index}`);
+            const tabs = reportEl.querySelectorAll('.tab-btn');
+            tabs.forEach((tab, i) => {
+                tab.classList.toggle('active', i === 0);
+                if (i === 0) {
+                    tab.classList.add('text-' + getAccentClass(index));
+                } else {
+                    tab.classList.remove('text-' + getAccentClass(index));
+                    tab.classList.add('text-slate-400');
+                }
+            });
+
+            const contents = reportEl.querySelectorAll('.tab-content');
+            contents.forEach((content, i) => {
+                content.classList.toggle('active', i === 0);
+            });
+
+            // Close mobile menu
+            closeMobileMenu();
+            
+            // Scroll to top
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function getAccentClass(index) {
+            const classes = ['bio', 'emerald', 'amber', 'rose'];
+            return classes[index] || 'bio';
+        }
+
+        function switchTab(tabIndex, btn) {
+            const reportEl = document.getElementById(`report-${currentReport}`);
+            const tabs = reportEl.querySelectorAll('.tab-btn');
+            const contents = reportEl.querySelectorAll('.tab-content');
+
+            tabs.forEach((t, i) => {
+                t.classList.toggle('active', i === tabIndex);
+                if (i === tabIndex) {
+                    t.classList.remove('text-slate-400');
+                } else {
+                    t.classList.add('text-slate-400');
+                }
+            });
+
+            contents.forEach((c, i) => {
+                c.classList.toggle('active', i === tabIndex);
+                if (i === tabIndex) {
+                    c.classList.add('fade-in');
+                }
+            });
+        }
+
+        // Mobile menu
+        const menuToggle = document.getElementById('menuToggle');
+        const sidebar = document.getElementById('sidebar');
+        const overlay = document.getElementById('sidebarOverlay');
+
+        menuToggle.addEventListener('click', () => {
+            sidebar.classList.toggle('-translate-x-full');
+            overlay.classList.toggle('active');
+        });
+
+        function closeMobileMenu() {
+            if (window.innerWidth < 768) {
+                sidebar.classList.add('-translate-x-full');
+                overlay.classList.remove('active');
+            }
+        }
+
+        overlay.addEventListener('click', closeMobileMenu);
+
+        // Handle window resize
+        window.addEventListener('resize', () => {
+            if (window.innerWidth >= 768) {
+                sidebar.classList.remove('-translate-x-full');
+                overlay.classList.remove('active');
+            }
+        });
+    </script>
+</body>
+</html>
